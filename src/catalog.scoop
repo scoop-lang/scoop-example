@@ -1,0 +1,169 @@
+package scoop.example
+
+import scoop.collections.*
+import scoop.json.Json
+import scoop.text.*
+import scoop.toml.*
+
+struct Group(
+    val id: String,
+    val title: String,
+    val summary: String,
+    val aliases: Array<String> = [],
+    val recommended: Array<String>
+) {
+    @GenerateWith("scoop.codec", ["ValueDecoder<Group>", "ValueEncoder<Group>"])
+    public companion object : ValueDecoder<Group>, ValueEncoder<Group>
+}
+
+struct ExampleFile(val path: String, val source: String, val language: String) {
+    @GenerateWith("scoop.codec", ["ValueDecoder<ExampleFile>"])
+    public companion object : ValueDecoder<ExampleFile>
+}
+
+struct Topic(
+    val id: String,
+    val title: String,
+    val summary: String,
+    val aliases: Array<String> = [],
+    val keywords: Array<String>,
+    val document: String,
+    val requirements: Array<String>,
+    val related: Array<String>,
+    val files: Array<ExampleFile>
+) {
+    @GenerateWith("scoop.codec", ["ValueDecoder<Topic>"])
+    public companion object : ValueDecoder<Topic>
+}
+
+struct Catalog(
+    val schema: Long,
+    val recommended: Array<String>,
+    val groups: Array<Group>,
+    val topics: Array<Topic>
+) {
+    @GenerateWith("scoop.codec", ["ValueDecoder<Catalog>"])
+    public companion object : ValueDecoder<Catalog>
+
+    fun topic(name: String): Topic? = topics.find { it.id == name || name in it.aliases }
+    fun group(name: String): Group? = groups.find { it.id == name || name in it.aliases }
+    fun members(group: Group): List<Topic> = topics.filter { it.id.startsWith(group.id + "/") }
+    fun entries(ids: Array<String>): List<Topic> = ids.map { id -> topics.first { it.id == id } }
+}
+
+// Generated decoders accept extra fields. A catalog typo should fail at its table.
+private fun TomlValue.onlyFields(table: String, allowed: Array<String>) {
+    for (key in keys()) {
+        if (key !in allowed) throw DecodingException(table, f"未知字段 ${key}")
+    }
+}
+
+private fun decodeCatalog(text: String): Catalog {
+    val root = Toml.parse(text).root
+    val catalog = Toml.decodeFromValue<Catalog>(root)
+    root.onlyFields("catalog", ["schema", "recommended", "groups", "topics"])
+    for (group in root["groups"]!!.elements()) {
+        group.onlyFields("groups", ["id", "title", "summary", "aliases", "recommended"])
+    }
+    for (topic in root["topics"]!!.elements()) {
+        topic
+            .onlyFields(
+                "topics",
+                [
+                    "id",
+                    "title",
+                    "summary",
+                    "aliases",
+                    "keywords",
+                    "document",
+                    "requirements",
+                    "related",
+                    "files"
+                ]
+            )
+        for (file in topic["files"]!!.elements()) {
+            file.onlyFields("topics.files", ["path", "source", "language"])
+        }
+    }
+    return catalog
+}
+
+fun parseCatalog(text: String): Catalog {
+    val catalog = try {
+        decodeCatalog(text)
+    } catch (error: TomlParseException) {
+        contentError("索引格式错误：" + (error.message ?: "TOML"))
+    } catch (error: DecodingException) {
+        contentError(f"索引格式错误：${error.path} " + (error.message ?: "字段无效"))
+    }
+    catalog.validate()
+    return catalog
+}
+
+private fun validIdPart(text: String): Boolean {
+    for (c in text) {
+        if (c !in 'a'..'z' && c !in '0'..'9' && c != '-') return false
+    }
+    return text != ""
+}
+
+private fun relativePath(text: String): Boolean = !text.contains('\\') &&
+    !text.contains('\u{0}') &&
+    !text.contains(':') &&
+    text.split('/').all { it != "" && it != "." && it != ".." }
+
+private fun HashSet<String>.register(name: String) {
+    if (name == "" || name.trim() != name || !add(name)) {
+        contentError("重复或无效的 ID/别名：" + Json.encodeToString(name))
+    }
+}
+
+private fun Catalog.validate() {
+    if (schema != 1L) contentError(f"不支持的索引 schema：${schema}")
+    val names = HashSet<String>()
+    val groupIds = HashSet<String>()
+    val topicIds = HashSet<String>()
+    for (group in groups) {
+        if (!validIdPart(group.id) || topics.none { it.id.startsWith(group.id + "/") }) {
+            contentError(f"无效或没有主题的分类：${group.id}")
+        }
+        groupIds.add(group.id)
+        names.register(group.id)
+        for (alias in group.aliases)
+            names.register(alias)
+    }
+    for (topic in topics) {
+        val parts = topic.id.split('/')
+        if (parts.size != 2L || parts[0L] !in groupIds || !validIdPart(parts[1L])) {
+            contentError(f"无效的主题 ID 或分类：${topic.id}")
+        }
+        topicIds.add(topic.id)
+        names.register(topic.id)
+        for (alias in topic.aliases)
+            names.register(alias)
+        if (!relativePath(topic.document) || topic.files.size == 0L) {
+            contentError(f"主题缺少正文或文件：${topic.id}")
+        }
+        val paths = HashSet<String>()
+        for (file in topic.files) {
+            if (!relativePath(file.path) || !relativePath(file.source) || !paths.add(file.path)) {
+                contentError(f"${topic.id}：无效或重复的文件路径 ${file.path}")
+            }
+        }
+    }
+    checkReferences(recommended, topicIds)
+    for (group in groups) {
+        checkReferences(group.recommended, topicIds)
+        if (group.recommended.any { !it.startsWith(group.id + "/") }) {
+            contentError("分类推荐必须属于该分类：" + group.id)
+        }
+    }
+    for (topic in topics)
+        checkReferences(topic.related, topicIds)
+}
+
+private fun checkReferences(ids: Array<String>, published: HashSet<String>) {
+    for (id in ids) {
+        if (id !in published) contentError("引用了未发布主题：" + id)
+    }
+}

@@ -1,0 +1,25 @@
+struct Point(val x: Int, val y: Int)
+
+enum Lookup {
+    Found(Point),
+    Missing
+}
+
+fun describe(result: Lookup): String = when (result) {
+    case Lookup.Found(Point(val x, val y)) -> f"point=(${x}, ${y})"
+    case Lookup.Missing -> "point missing"
+}
+
+fun main() {
+    val point = Point(3, 4)
+    println(describe(Lookup.Found(point)))
+    val (x, _) = point
+    println(f"x=${x}")
+    println(describe(Lookup.Missing))
+
+    val nickname: String? = Some("Ada")
+    val absent: String? = None
+    println(nickname ?: "guest")
+    println(absent ?: "guest")
+    println(nickname?.charLength ?: 0L)
+}

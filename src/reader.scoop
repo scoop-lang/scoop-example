@@ -1,0 +1,74 @@
+package scoop.example
+
+import scoop.collections.*
+import scoop.json.Json
+
+struct FileText(val file: ExampleFile, val text: String)
+
+enum Page {
+    Directory(Boolean),
+    Category(Group, List<Topic>),
+    Results(String, List<Hit>),
+    Article(Topic, String, List<FileText>)
+}
+
+private fun Topic.selectFile(requested: String?): ExampleFile {
+    val selected = when (requested) {
+        case Some(val name) -> files.find { it.path == name }
+        case None -> if (files.size == 1L) Some(files[0L]) else None
+    }
+    return selected ?: usageError(f"请用 --file 选择 ${id} 的文件：" + files.joinToString { it.path })
+}
+
+private fun Catalog.lookupError(name: String): Nothing {
+    val hints = search(name).take(5L).joinToString { it.topic.id }
+    val suffix = if (hints == "") "" else "候选：" + hints
+    contentError(f"未知分类或主题：${name}。使用 ${command} --list 或 --search 查询。${suffix}")
+}
+
+private fun Catalog.results(query: String): Page {
+    val hits = search(query)
+    if (hits.size == 0L) {
+        contentError(
+            "没有匹配 " +
+                Json.encodeToString(query) +
+                " 的示例主题；可缩短关键词或使用 --list 查看目录。\n" +
+                f"没有示例不表示没有 API：使用 ${driver} api search 查询已发布 API；" +
+                "文档缺失时查看 sysroot/src 声明，项目中的类型和签名可用 scoop-lsp query 查询。"
+        )
+    }
+    return Page.Results(query, hits)
+}
+
+fun render(options: Options, content: Content): String {
+    val catalog = content.catalog()
+    val page = when (options.topic) {
+        case Some(val name) ->
+            when (catalog.topic(name)) {
+                case Some(val topic) -> {
+                    if (options.format == Format.source) {
+                        return content.read(topic.selectFile(options.file).source)
+                    }
+                    val body = content.document(topic)
+                    val files = topic.files.map { FileText(it, content.read(it.source)) }
+                    Page.Article(topic, body, files)
+                }
+
+                case None -> {
+                    val group = catalog.group(name) ?: catalog.lookupError(name)
+                    if (options.format == Format.source) usageError("分类没有单一源码；请指定一个完整主题。")
+                    Page.Category(group, catalog.members(group))
+                }
+            }
+        case None ->
+            when (options.search) {
+                case Some(val query) -> catalog.results(query)
+                case None -> Page.Directory(options.list)
+            }
+    }
+    val version = content.version()
+    return if (options.format == Format.json)
+        jsonPage(page, catalog, version)
+    else
+        markdownPage(page, catalog, version)
+}

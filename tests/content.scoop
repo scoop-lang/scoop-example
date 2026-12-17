@@ -1,0 +1,70 @@
+package scoop.example
+
+import scoop.json.Json
+import scoop.platform.fs.*
+import scoop.test.*
+import scoop.text.*
+
+private fun Path.child(name: String): Path = resolve(Path.fromString(name))
+
+@Test
+private class ContentTests {
+    private val root = createTempDirectory(prefix = "scoop-example-")
+    private val examples = root.child("share/scoop/examples")
+
+    @BeforeTest
+    fun prepare() {
+        examples.createDirectories()
+        examples.child("catalog.toml").writeText(sampleCatalog)
+        root.child("reader.scoop").writeText("println(\"```\")")
+    }
+
+    @AfterTest
+    fun cleanup() {
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun `the selected sysroot supplies the version text sources and body`() {
+        root.child("VERSION").writeText("test-install\nrevision: abc\n")
+        root.child("notes.txt").writeText("Hello,\r\nScoop!")
+        examples.child("read.md").writeText("## 运行\nTest")
+        val article = Json.parse(execute(["scoop-example", "reader", "--format=json"], Some(root)))
+        assertEquals("test-install\nrevision: abc", article["version"]!!.asString())
+        assertEquals("## 运行\nTest", article["body_markdown"]!!.asString())
+        assertEquals("Hello,\r\nScoop!", article["files"]!![1L]["text"]!!.asString())
+        val markdown = execute(["scoop-example", "reader"], Some(root))
+        assertTrue(markdown.contains("工具链：test-install · revision: abc"))
+        assertTrue(markdown.contains("````scoop\nprintln(\"```\")\n````\n"))
+        assertTrue(markdown.contains("## 运行\nTest\n\n## 相关主题"))
+    }
+
+    @Test
+    fun `directory and selected source do not open unrelated files`() {
+        val index = Json.parse(execute(["scoop-example", "--list", "--format=json"], Some(root)))
+        assertEquals(2L, index["topics"]!!.size)
+        assertEquals("开发内容，未提供发行版本", index["version"]!!.asString())
+        val source = execute(
+            ["scoop-example", "reader", "--format=source", "--file=src/main.scoop"],
+            Some(root)
+        )
+        assertEquals("println(\"```\")", source)
+        examples.child("read.md").writeText("## Test")
+        val failure = assertFailsWith<ExampleError> {
+            execute(["scoop-example", "data/one", "--format=json"], Some(root))
+        }
+        assertTrue(failure.detail.contains("notes.txt"))
+    }
+
+    @Test
+    fun `malformed content does not switch to the bundled catalog`() {
+        examples.child("catalog.toml").writeText("schema = [")
+        assertFailsWith<ExampleError> { execute(["scoop-example", "--list"], Some(root)) }
+        examples.child("catalog.toml").writeText(sampleCatalog)
+        root.child("VERSION").writeAllBytes([-1])
+        val error = assertFailsWith<ExampleError> {
+            execute(["scoop-example", "--list"], Some(root))
+        }
+        assertTrue(error.detail.contains("VERSION"))
+    }
+}

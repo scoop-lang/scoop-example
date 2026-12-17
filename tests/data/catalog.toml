@@ -1,0 +1,32 @@
+schema = 1
+recommended = ["data/one"]
+
+[[groups]]
+id = "data"
+title = "Data"
+summary = "Examples"
+recommended = ["data/one"]
+
+[[topics]]
+id = "data/one"
+title = "First"
+summary = "Read JSON"
+aliases = ["reader", "Écrire"]
+keywords = ["序列化"]
+document = "read.md"
+requirements = ["A file"]
+related = ["data/two"]
+files = [
+  { path = "src/main.scoop", source = "reader.scoop", language = "scoop" },
+  { path = "notes.txt", source = "notes.txt", language = "text" },
+]
+
+[[topics]]
+id = "data/two"
+title = "Second"
+summary = "Read text"
+keywords = ["text"]
+document = "text.md"
+requirements = []
+related = []
+files = [{ path = "main.scoop", source = "text.scoop", language = "scoop" }]

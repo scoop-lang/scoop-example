@@ -1,0 +1,58 @@
+package scoop.example
+
+import scoop.cli.*
+import scoop.platform.system.*
+import scoop.text.isBlank
+
+val driver = if (operatingSystem == OperatingSystem.Windows) "sco" else "scoop"
+
+val command = driver + " example"
+
+enum Format {
+    markdown, source, json
+}
+
+struct Options(
+    @CliArgument(position = 0L, valueName = "TOPIC", help = "分类、主题 ID 或显式别名")
+    val topic: String?,
+    @CliFlag(names = ["--list"], help = "列出全部已发布主题", defaultText = "false")
+    val list: Boolean = false,
+    @CliOption(names = ["--search"], valueName = "TEXT", help = "搜索 ID、标题、摘要、别名与关键词，多个词须全部匹配")
+    val search: String?,
+    @CliOption(names = ["--format"], help = "输出格式", valueName = "FORMAT", defaultText = "markdown")
+    val format: Format = Format.markdown,
+    @CliOption(names = ["--file"], valueName = "PATH", help = "source 格式下选择完整文件的显示路径")
+    val file: String?
+) {
+    @GenerateWith("scoop.cli", ["CliArguments<Options>"])
+    companion object : CliArguments<Options>
+
+    fun validate() {
+        if ((topic != None && (list || search != None)) || (list && search != None)) {
+            usageError("主题、--list 和 --search 只能选择一项。")
+        }
+        if (file != None && format != Format.source) usageError("--file 仅用于 --format source。")
+        if (format == Format.source && topic == None) usageError("--format source 需要指定一个完整主题。")
+        if (search?.isBlank() == Some(true)) usageError("搜索词不能为空。")
+    }
+}
+
+fun usageError(message: String): Nothing = throw CliParseException("", message)
+
+fun contentError(message: String): Nothing = throw ExampleError(message)
+
+class ExampleError(val detail: String) : Exception(Some(detail))
+
+fun wantsJson(args: Array<String>): Boolean {
+    for (i in 1L until args.size) {
+        if (args[i] == "--format=json" || (args[i] == "json" && args[i - 1L] == "--format"))
+            return true
+    }
+    return false
+}
+
+fun help(parser: CliParser<Options>): String = parser.help() +
+    f"\n示例：\n  ${command} language/option\n  ${command} --search \"JSON 序列化\"\n" +
+    f"  ${command} http/get --format source --file client.scoop\n\n" +
+    f"选择其他安装根：${driver} --sysroot /path/to/scoop example <topic>\n" +
+    "本命令只读取材料，不编译或运行程序。\n"

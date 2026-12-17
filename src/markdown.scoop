@@ -1,0 +1,91 @@
+package scoop.example
+
+import scoop.collections.joinToString
+import scoop.text.*
+
+private fun StringBuilder.entry(topic: Topic) {
+    append(f"- `${topic.id}` — ${topic.title}：${topic.summary}\n")
+}
+
+private fun StringBuilder.recommend(catalog: Catalog, ids: Array<String>) {
+    if (ids.size == 0L) return
+    append("\n## 建议起点\n\n")
+    for (topic in catalog.entries(ids))
+        entry(topic)
+}
+
+private fun fenceFor(text: String): String {
+    var run = 0L
+    var longest = 2L
+    for (c in text) {
+        run = if (c == '`') run + 1L else 0L
+        if (run > longest) longest = run
+    }
+    return "`".repeat(longest + 1L)
+}
+
+private fun StringBuilder.article(
+    catalog: Catalog,
+    version: String,
+    topic: Topic,
+    body: String,
+    files: List<FileText>
+) {
+    append(f"# ${topic.id} — ${topic.title}\n\n工具链：")
+    append(version.replace("\n", " · "))
+    append(f"\n\n${topic.summary}\n\n## 运行条件\n\n")
+    for (requirement in topic.requirements)
+        append(f"- ${requirement}\n")
+    append(f"\n将以下完整文件按显示路径保存在可写目录中。查询选用其他安装根时，后续命令也使用相同的 `${driver} --sysroot <路径>`。\n\n## 完整文件\n")
+    for (item in files) {
+        val file = item.file
+        val fence = fenceFor(item.text)
+        append(f"\n### ${file.path}\n\n来源：`${file.source}`\n\n${fence}${file.language}\n")
+        append(item.text)
+        if (!item.text.endsWith('\n')) append('\n')
+        append(fence).append('\n')
+    }
+    append('\n').append(body)
+    if (!body.endsWith('\n')) append('\n')
+    append("\n## 相关主题\n\n")
+    for (related in catalog.entries(topic.related))
+        entry(related)
+}
+
+fun markdownPage(page: Page, catalog: Catalog, version: String): String {
+    val output = StringBuilder()
+    when (page) {
+        case Page.Directory(val list) -> {
+            output.append(f"# Scoop 示例\n\n使用 `${command} <分类/主题>` 阅读，或用 `--search \"关键词\"` 搜索。\n")
+            if (!list) output.recommend(catalog, catalog.recommended)
+            for (group in catalog.groups) {
+                output.append(f"\n## ${group.id} — ${group.title}\n\n${group.summary}\n")
+                if (list) {
+                    output.append('\n')
+                    for (topic in catalog.members(group))
+                        output.entry(topic)
+                }
+            }
+        }
+
+        case Page.Category(val group, val topics) -> {
+            output.append(f"# ${group.id} — ${group.title}\n\n${group.summary}\n")
+            output.recommend(catalog, group.recommended)
+            output.append("\n## 主题\n\n")
+            for (topic in topics)
+                output.entry(topic)
+        }
+
+        case Page.Results(val query, val hits) -> {
+            output.append(f"# 搜索：${query}\n\n")
+            for (hit in hits) {
+                output.entry(hit.topic)
+                output.append("  匹配：").append(hit.matchedFields.joinToString()).append('\n')
+            }
+        }
+
+        case Page.Article(val topic, val body, val files) ->
+            output.article(catalog, version, topic, body, files)
+    }
+    return output.toString()
+}

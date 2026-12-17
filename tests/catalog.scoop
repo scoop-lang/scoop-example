@@ -1,0 +1,92 @@
+package scoop.example
+
+import scoop.collections.*
+import scoop.compiler.includeStr
+import scoop.test.*
+import scoop.text.*
+
+val sampleCatalog = includeStr("data/catalog.toml")
+
+@Test
+private class CatalogTests {
+    @Test
+    fun `aliases are optional and resolve to a single canonical entry`() {
+        val catalog = parseCatalog(sampleCatalog)
+        assertEquals(0L, catalog.groups[0L].aliases.size)
+        assertEquals(Some("data/one"), catalog.topic("reader")?.id)
+        assertEquals(None, catalog.topic("READER")?.id)
+        assertEquals(0L, catalog.topics[1L].aliases.size)
+        assertEquals("data/two", catalog.entries(catalog.topics[0L].related)[0L].id)
+    }
+
+    @Test
+    fun `rejects invalid TOML and schema errors at each level`() {
+        val failures = [
+            ("schema = 1", "schema = 2"),
+            ("schema = 1", "schema = "),
+            ("schema = 1", "schema = 1\nunknown = true"),
+            ("id = \"data\"", "id = \"data\"\nalias = []"),
+            ("keywords = [\"text\"]", "keywords = [0]"),
+            ("keywords = [\"text\"]", "labels = []\nkeywords = []"),
+            ("language = \"text\"", "language = \"text\", typo = 0"),
+            ("title = \"First\"", "")
+        ]
+        for ((before, after) in failures) {
+            assertFailsWith<ExampleError>(Some(before)) {
+                parseCatalog(sampleCatalog.replaceFirst(before, after))
+            }
+        }
+    }
+
+    @Test
+    fun `rejects ambiguous names dangling links and invalid paths`() {
+        val failures = [
+            ("\"reader\"", "\"data/two\""),
+            ("\"reader\"", "\"data\""),
+            ("\"reader\"", "\" reader \""),
+            ("id = \"data/two\"", "id = \"data/Two\""),
+            ("id = \"data/two\"", "id = \"other/two\""),
+            ("related = [\"data/two\"]", "related = [\"reader\"]"),
+            ("recommended = [\"data/one\"]", "recommended = [\"missing\"]"),
+            ("read.md", "../read.md"),
+            ("reader.scoop", "/reader.scoop"),
+            ("src/main.scoop", "../main.scoop"),
+            ("src/main.scoop", "notes.txt")
+        ]
+        for ((before, after) in failures) {
+            assertFailsWith<ExampleError>(Some(after)) {
+                parseCatalog(sampleCatalog.replaceFirst(before, after))
+            }
+        }
+    }
+
+    @Test
+    fun `search requires all words across the same topic metadata`() {
+        val catalog = parseCatalog(sampleCatalog)
+        val hits = catalog.search("  jSoN\t\u{3000}序列化  ")
+        assertEquals(1L, hits.size)
+        assertEquals("data/one", hits[0L].topic.id)
+        assertEquals("keywords, summary", hits[0L].matchedFields.joinToString())
+        assertEquals("data/one", catalog.search("ÉCRIRE")[0L].topic.id)
+        assertEquals(0L, catalog.search("json text").size)
+        assertEquals(0L, catalog.search("reader.scoop").size)
+        assertEquals(0L, catalog.search("   ").size)
+    }
+
+    @Test
+    fun `exact aliases and ID prefixes outrank other matches while ties retain order`() {
+        val catalog = parseCatalog(sampleCatalog)
+        assertEquals(0, catalog.search("READER")[0L].rank)
+        assertEquals(1, catalog.search("data/")[0L].rank)
+        assertEquals(2, catalog.search("text")[0L].rank)
+        assertEquals(3, catalog.search("JSON")[0L].rank)
+        assertEquals("data/one, data/two", catalog.search("data").joinToString { it.topic.id })
+        val ranked = parseCatalog(sampleCatalog.replaceFirst("Second", "Reads")).search("read")
+        assertEquals("data/one, data/two", ranked.joinToString { it.topic.id })
+        val exact = parseCatalog(
+            sampleCatalog
+                .replaceFirst("keywords = [\"text\"]", "aliases = [\"read\"]\nkeywords = []")
+        )
+        assertEquals("data/two, data/one", exact.search("read").joinToString { it.topic.id })
+    }
+}

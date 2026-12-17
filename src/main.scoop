@@ -1,0 +1,44 @@
+package scoop.example
+
+import scoop.cli.*
+import scoop.platform.fs.Path
+import scoop.platform.io.*
+import scoop.platform.system.*
+
+private fun report(args: Array<String>, code: Int, message: String): Int {
+    standardError
+        .writeLine(if (wantsJson(args)) jsonError(code, message) else f"${command}: ${message}")
+    return code
+}
+
+fun execute(args: Array<String>, root: Path?): String {
+    val parser = CliParser(CliConfig("scoop-example", "查询配套工具链的完整示例与中文说明"), Options.Companion)
+    return when (parser.parseCommandLine(args)) {
+        case CliResult.HelpRequested -> help(parser)
+
+        case CliResult.Parsed(val options) -> {
+            options.validate()
+            render(options, Content(root))
+        }
+    }
+}
+
+fun main(args: Array<String>): Int {
+    val text = try {
+        execute(args, selectedRoot())
+    } catch (error: CliParseException) {
+        return report(args, 2, error.message ?: "参数错误")
+    } catch (error: ExampleError) {
+        return report(args, 1, error.detail)
+    } catch (error: PlatformException) {
+        return report(args, 1, error.message ?: "无法读取示例目录")
+    }
+    try {
+        standardOutput.writeText(text)
+    } catch (error: PlatformException) {
+        if (error.kind != PlatformErrorKind.BrokenPipe) {
+            return report(args, 1, "无法写入 stdout：" + (error.message ?: "I/O 错误"))
+        }
+    }
+    return 0
+}

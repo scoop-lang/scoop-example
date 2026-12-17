@@ -1,0 +1,133 @@
+package scoop.example
+
+import scoop.collections.*
+import scoop.json.*
+
+private fun JsonObjectBuilder.summary(id: String, title: String, summary: String) {
+    add("id", JsonValue.fromString(id))
+    add("title", JsonValue.fromString(title))
+    add("summary", JsonValue.fromString(summary))
+}
+
+private fun summaries(topics: List<Topic>): JsonValue = jsonArray {
+    for (topic in topics)
+        add(jsonObject { summary(topic.id, topic.title, topic.summary) })
+}
+
+private fun fileJson(file: FileText): JsonValue = jsonObject {
+    add("path", JsonValue.fromString(file.file.path))
+    add("source", JsonValue.fromString(file.file.source))
+    add("language", JsonValue.fromString(file.file.language))
+    add("text", JsonValue.fromString(file.text))
+}
+
+private fun hitJson(hit: Hit): JsonValue = jsonObject {
+    summary(hit.topic.id, hit.topic.title, hit.topic.summary)
+    add(
+        "matched_fields",
+        jsonArray {
+            for (field in hit.matchedFields)
+                add(JsonValue.fromString(field))
+        }
+    )
+}
+
+// Keep the reader's two-space indentation and deterministic key order.
+private fun pretty(value: JsonValue, indent: String = ""): String {
+    val nested = indent + "  "
+    val separator = ",\n" + nested
+    return when (value.kind) {
+        case JsonValueKind.Array ->
+            if (value.size == 0L)
+                "[]"
+            else
+                value
+                    .elements()
+                    .joinToString(separator, "[\n" + nested, "\n" + indent + "]") {
+                        pretty(it, nested)
+                    }
+        case JsonValueKind.Object ->
+            if (value.size == 0L)
+                "{}"
+            else
+                value
+                    .members()
+                    .sortedBy { it._1 }
+                    .joinToString(separator, "{\n" + nested, "\n" + indent + "}") {
+                        Json.encodeToString(it._1) + ": " + pretty(it._2, nested)
+                    }
+        else -> Json.stringify(value)
+    }
+}
+
+fun jsonPage(page: Page, catalog: Catalog, version: String): String {
+    val result = jsonObject {
+        add("schema", JsonValue.fromLong(1L))
+        add("version", JsonValue.fromString(version))
+        when (page) {
+            case Page.Directory(val list) -> {
+                add("kind", JsonValue.fromString(if (list) "list" else "index"))
+                add(
+                    "groups",
+                    jsonArray {
+                        for (group in catalog.groups)
+                            add(Json.encodeToValue(group))
+                    }
+                )
+                add("recommended", summaries(catalog.entries(catalog.recommended)))
+                if (list) add("topics", summaries(catalog.topics))
+            }
+
+            case Page.Category(val group, val topics) -> {
+                add("kind", JsonValue.fromString("group"))
+                summary(group.id, group.title, group.summary)
+                add("recommended", summaries(catalog.entries(group.recommended)))
+                add("topics", summaries(topics))
+            }
+
+            case Page.Results(val query, val hits) -> {
+                add("kind", JsonValue.fromString("search"))
+                add("query", JsonValue.fromString(query))
+                add(
+                    "topics",
+                    jsonArray {
+                        for (hit in hits)
+                            add(hitJson(hit))
+                    }
+                )
+            }
+
+            case Page.Article(val topic, val body, val files) -> {
+                add("kind", JsonValue.fromString("topic"))
+                summary(topic.id, topic.title, topic.summary)
+                add("body_markdown", JsonValue.fromString(body))
+                add(
+                    "requirements",
+                    jsonArray {
+                        for (item in topic.requirements)
+                            add(JsonValue.fromString(item))
+                    }
+                )
+                add(
+                    "files",
+                    jsonArray {
+                        for (file in files)
+                            add(fileJson(file))
+                    }
+                )
+                add("related", summaries(catalog.entries(topic.related)))
+            }
+        }
+    }
+    return pretty(result) + "\n"
+}
+
+fun jsonError(code: Int, message: String): String = Json
+    .stringify(
+        jsonObject {
+            add("code", JsonValue.fromLong(code.toLong()))
+            add("kind", JsonValue.fromString("error"))
+            add("message", JsonValue.fromString(message))
+            add("schema", JsonValue.fromLong(1L))
+        }
+    )

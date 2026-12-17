@@ -1,0 +1,116 @@
+package scoop.example
+
+import scoop.cli.CliParseException
+import scoop.collections.*
+import scoop.json.Json
+import scoop.test.*
+import scoop.text.*
+
+@Test
+private class ReaderTests {
+    @Test
+    fun `help and navigation use the host driver and catalog recommendations`() {
+        val help = execute(["scoop-example", "--help"], None)
+        assertTrue(help.contains("Usage: scoop-example"))
+        assertTrue(help.contains(driver + " --sysroot"))
+        assertTrue(help.contains(command + " language/option"))
+        val index = Json.parse(execute(["scoop-example", "--format=json"], None))
+        assertEquals("index", index["kind"]!!.asString())
+        assertEquals("start/hello", index["recommended"]!![0L]["id"]!!.asString())
+        assertFalse(index.containsKey("topics"))
+        val list = Json.parse(execute(["scoop-example", "--list", "--format", "json"], None))
+        assertEquals("list", list["kind"]!!.asString())
+        assertEquals(Content(None).catalog().topics.size, list["topics"]!!.size)
+        val group = Json.parse(execute(["scoop-example", "scoop.json", "--format=json"], None))
+        assertEquals("group", group["kind"]!!.asString())
+        assertEquals("json", group["id"]!!.asString())
+        assertTrue(group["topics"]!!.elements().any { it["id"]!!.asString() == "json/typed" })
+    }
+
+    @Test
+    fun `aliases and search return canonical IDs with matching fields`() {
+        val topic = Json.parse(execute(["scoop-example", "可选值", "--format=json"], None))
+        assertEquals("language/option", topic["id"]!!.asString())
+        val hits = Json
+            .parse(execute(["scoop-example", "--search=JSON 序列化", "--format=json"], None))
+        assertEquals("search", hits["kind"]!!.asString())
+        assertEquals("JSON 序列化", hits["query"]!!.asString())
+        val first = hits["topics"]!![0L]
+        assertEquals("json/typed", first["id"]!!.asString())
+        assertTrue(first["matched_fields"]!!.elements().any { it.asString() == "keywords" })
+        val error = assertFailsWith<ExampleError> { execute(["scoop-example", "opti"], None) }
+        assertTrue(error.detail.contains("language/option"))
+        assertFailsWith<ExampleError> {
+            execute(["scoop-example", "--search", "no-such-topic"], None)
+        }
+    }
+
+    @Test
+    fun `all bundled files remain complete in markdown JSON and source`() {
+        val content = Content(None)
+        val catalog = content.catalog()
+        for (topic in catalog.topics) {
+            val markdown = execute(["scoop-example", topic.id], None)
+            val json = Json.parse(execute(["scoop-example", topic.id, "--format=json"], None))
+            assertEquals(1L, json["schema"]!!.asLong())
+            assertEquals("topic", json["kind"]!!.asString())
+            assertEquals(topic.id, json["id"]!!.asString())
+            assertEquals(content.document(topic), json["body_markdown"]!!.asString())
+            assertTrue(markdown.contains(content.document(topic)))
+            val files = json["files"]!!
+            assertEquals(topic.files.size, files.size)
+            for (i in 0L until topic.files.size) {
+                val file = topic.files[i]
+                val original = content.read(file.source)
+                val source = execute(
+                    ["scoop-example", topic.id, "--format", "source", "--file", file.path],
+                    None
+                )
+                assertEquals(original, source)
+                assertEquals(file.path, files[i]["path"]!!.asString())
+                assertEquals(file.language, files[i]["language"]!!.asString())
+                assertEquals(file.source, files[i]["source"]!!.asString())
+                assertEquals(original, files[i]["text"]!!.asString())
+                assertTrue(markdown.contains(original), Some(file.source))
+            }
+        }
+    }
+
+    @Test
+    fun `source accepts one file or requires a matching display path`() {
+        val hello = execute(["scoop-example", "hello", "--format=source"], None)
+        assertEquals("fun main() {\n    println(\"Hello, Scoop!\")\n}\n", hello)
+        val error = assertFailsWith<CliParseException> {
+            execute(["scoop-example", "http/get", "--format=source"], None)
+        }
+        assertTrue(error.reason.contains("client.scoop, server.scoop"))
+        assertFailsWith<CliParseException> {
+            execute(["scoop-example", "http/get", "--format=source", "--file=get.scoop"], None)
+        }
+    }
+
+    @Test
+    fun `invalid argument combinations are usage errors including in JSON mode`() {
+        val invalid = [
+            ["scoop-example", "--list", "language/option"],
+            ["scoop-example", "--list", "--search", "hello"],
+            ["scoop-example", "--search", "  "],
+            ["scoop-example", "--file", "main.scoop"],
+            ["scoop-example", "--format=source"],
+            ["scoop-example", "language", "--format", "source"],
+            ["scoop-example", "--format=yaml"],
+            ["scoop-example", "--format=json", "--unknown"],
+            ["scoop-example", "--list", "--list"]
+        ]
+        for (args in invalid) {
+            assertFailsWith<CliParseException>(Some(args.joinToString(" "))) { execute(args, None) }
+        }
+        assertTrue(wantsJson(["scoop-example", "--bad", "--format=json"]))
+        assertTrue(wantsJson(["scoop-example", "--format", "json", "--bad"]))
+        assertFalse(wantsJson(["scoop-example", "json"]))
+        val json = Json.parse(jsonError(2, "test \"message\"\n"))
+        assertEquals("error", json["kind"]!!.asString())
+        assertEquals(2L, json["code"]!!.asLong())
+        assertEquals("test \"message\"\n", json["message"]!!.asString())
+    }
+}

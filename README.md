@@ -1,0 +1,77 @@
+# scoop-example
+
+用 Scoop 编写的离线示例阅读器。可以按分类浏览、按关键词搜索，也可以查看完整程序、运行步骤、预期结果和常见误用。查询只读取内容，不运行示例，也不写入当前目录。
+
+## 快速试用
+
+安装支持 `scoop install` 的 Scoop 工具链，在仓库根目录运行以下命令。Windows 上将主命令 `scoop` 换成 `sco`。
+
+```sh
+scoop run . --release -- --list
+scoop run . --release -- language/option
+scoop run . --release -- --search "JSON 序列化"
+```
+
+Scoop `0.1.0-alpha.7` 仍随工具链提供同名的 Rust 阅读器。此版本执行 `scoop example` 会调用那份程序，安装同名子命令也会被拒绝。上面的 `scoop run` 可以直接使用本仓库的实现。
+
+## 安装为子命令
+
+选用未自带 `example` 的工具链后，在仓库根目录执行以下命令。
+
+```sh
+scoop install --path .
+scoop install --list
+scoop example --help
+```
+
+[Cone.toml](Cone.toml) 的 `[tool.install]` 声明了 `subcommand = "example"`。安装器构建宿主 release 程序并把它放在 `$SCOOP_HOME/commands/scoop-example`，Windows 下带 `.exe` 后缀。首次构建需要从 registry 获取依赖。已安装的阅读器可以离线使用。卸载命令为 `scoop uninstall scoop:scoop-example`。
+
+也可以先发布到本机 registry，再按坐标安装。同一版本只能发布一次。
+
+```sh
+scoop pm publish . --registry local
+scoop install scoop:scoop-example --registry local
+```
+
+## 查询
+
+```sh
+scoop example
+scoop example --list
+scoop example language
+scoop example 可选值
+scoop example --search "JSON 序列化"
+scoop example start/hello --format source
+scoop example http/get --format source --file client.scoop
+scoop example start/cone --format json
+```
+
+- 省略主题时显示推荐起点和分类。分类名、主题 ID 和别名精确匹配。`--list`、`--search` 和位置参数互斥。
+- 搜索按空白分词。每个词都要在同一主题的 ID、标题、别名、关键词或摘要中出现。精确 ID 和别名优先，其次是 ID 前缀、其他元数据和仅靠摘要补足的匹配。同级保留目录顺序。
+- 默认输出 Markdown。`--format source` 原样输出一个文件，多文件主题必须用 `--file` 指定显示路径。例如 `client.scoop` 是展示给读者的路径。
+- JSON 使用 `schema = 1`。成功结果的 `kind` 为 `index`、`list`、`group`、`search` 或 `topic`。还原项目时，按 `files[].path` 保存 `files[].text`，保留子目录结构。`files[].source` 记录材料来源。
+- 成功退出 0。没有匹配、内容错误和 I/O 失败退出 1，用法错误退出 2。错误写入 stderr，JSON 模式返回包含 `kind = "error"`、`code` 和 `message` 的单个对象。
+
+## 示例来源
+
+仓库的[索引](share/scoop/examples/catalog.toml)、[正文](share/scoop/examples/topics)和源码取自 Scoop `0.1.0-alpha.7` 的发行包，共 15 个分类、37 个主题。73 个文件条目对应 72 份源文件，其中 `start/single-file` 和 `json/typed` 共用 `typed.scoop`。构建通过 `includeDir` 把这套材料嵌入程序，安装后无需保留源码目录。
+
+由驱动调用时，程序使用驱动传入的 `SCOOP_SYSROOT`。可用 `scoop --sysroot /path/to/sdk example <主题>` 选择工具链。如果该根下存在 `share/scoop/examples`，整次查询都从那里读取索引及其引用的文件。损坏或缺失的文件会报错。没有该目录或没有设置安装根时使用内置材料。显示的工具链版本来自安装根的 `VERSION`，缺失时标记为开发内容。
+
+新增主题时，`document` 相对索引目录，`source` 相对仓库或安装根。将内置文件放在 `share/scoop/examples/` 下。编辑源码或正文后重新构建即可更新内置材料。
+
+## 开发验证
+
+```sh
+scoop fmt . --check
+scoop check . --release
+scoop check . --tests --release
+scoop test . --release
+scoop pm package . --check
+```
+
+测试覆盖索引校验、搜索排序、别名、文件选择、不同安装根和读取错误，并逐主题核对 Markdown、JSON 和 source 中的完整文件。
+
+## 许可
+
+沿用 Scoop 项目的 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 双许可证。

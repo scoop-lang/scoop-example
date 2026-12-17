@@ -1,0 +1,60 @@
+package scoop.example
+
+import scoop.charset.unicodeLowercase
+import scoop.collections.*
+import scoop.text.*
+
+struct Hit(val topic: Topic, val matchedFields: List<String>, val rank: Int)
+
+private fun searchWords(text: String): List<String> {
+    val words = ArrayList<String>()
+    var start = 0L
+    var index = 0L
+    for (c in text) {
+        if (c.toString().isBlank()) {
+            if (index > start) words.add(text.slice(start, index))
+            start = index + 1L
+        }
+        index += 1L
+    }
+    if (index > start) words.add(text.slice(start, index))
+    return words
+}
+
+private fun Topic.match(query: String, words: List<String>): Hit? {
+    val fields = [
+        ("id", id),
+        ("title", unicodeLowercase(title)),
+        ("aliases", unicodeLowercase(aliases.joinToString(" "))),
+        ("keywords", unicodeLowercase(keywords.joinToString(" "))),
+        ("summary", unicodeLowercase(summary))
+    ]
+    var needsSummary = false
+    for (word in words) {
+        var found = false
+        for ((name, value) in fields) {
+            if (word in value) {
+                if (name == "summary") needsSummary = true
+                found = true
+                break
+            }
+        }
+        if (!found) return None
+    }
+    val rank = when {
+        id == query || aliases.any { unicodeLowercase(it) == query } -> 0
+        id.startsWith(query) -> 1
+        needsSummary -> 3
+        else -> 2
+    }
+    val matched = fields.filter { field -> words.any { it in field._2 } }.map { it._1 }
+    return Some(Hit(this, matched, rank))
+}
+
+fun Catalog.search(text: String): List<Hit> {
+    val query = unicodeLowercase(text.trim())
+    val words = searchWords(query)
+    if (words.size == 0L) return []
+    // sortedBy is stable, so equal ranks retain the catalog order.
+    return topics.mapNotNone { it.match(query, words) }.sortedBy { it.rank }
+}

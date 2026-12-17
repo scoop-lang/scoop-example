@@ -1,0 +1,24 @@
+schema = 1
+
+[cone]
+group = "scoop"
+name = "scoop-example"
+version = "0.1.0"
+kind = "executable"
+license = "MIT OR Apache-2.0"
+keywords = ["example", "cli", "scoop"]
+description = "离线浏览和搜索 Scoop 示例，输出 Markdown、源码或 JSON"
+
+[dependencies]
+"scoop:scoop.charset" = "0.1.2"
+"scoop:scoop.cli" = "0.1.1"
+"scoop:scoop.json" = "0.1.1"
+"scoop:scoop.platform" = "0.1.2"
+"scoop:scoop.std" = "0.1.1"
+"scoop:scoop.toml" = "0.1.1"
+
+[test-dependencies]
+"scoop:scoop.test" = "0.1.0"
+
+[tool.install]
+subcommand = "example"

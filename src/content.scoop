@@ -1,0 +1,57 @@
+package scoop.example
+
+import scoop.filter
+import scoop.map
+import scoop.compiler.includeDir
+import scoop.platform.env.environmentVariable
+import scoop.platform.fs.*
+import scoop.platform.system.*
+import scoop.text.*
+
+private const val directory = "share/scoop/examples"
+
+private const val development = "开发内容，未提供发行版本"
+
+private val bundled = includeDir(
+    "../share/scoop/examples",
+    exclude = ["**/.DS_Store", "**/target/**", "**/Cone.lock"]
+)
+
+// Pick one source for the entire query, including all referenced files.
+class Content(private val root: Path?) {
+    private val diskRoot = root.filter { it.resolve(Path.fromString(directory)).exists() }
+
+    fun read(path: String): String = when (diskRoot) {
+        case Some(val base) -> {
+            val file = base.resolve(Path.fromString(path))
+            try {
+                file.readText()
+            } catch (error: Exception) {
+                contentError(f"无法读取 ${file.display()}：" + (error.message ?: "I/O 错误"))
+            }
+        }
+
+        case None -> {
+            val bytes = bundled[path.removePrefix(directory + "/")] ?:
+                contentError("无法读取内置文件 " + path)
+            String.fromUtf8OrNone(bytes) ?: contentError("文件不是 UTF-8 文本：" + path)
+        }
+    }
+
+    fun catalog(): Catalog = parseCatalog(read(directory + "/catalog.toml"))
+    fun document(topic: Topic): String = read(directory + "/" + topic.document)
+
+    fun version(): String {
+        val path = root ?: return development
+        try {
+            return path.resolve(Path.fromString("VERSION")).readText().trim()
+        } catch (error: PlatformException) {
+            if (error.kind == PlatformErrorKind.NotFound) return development
+            contentError("无法读取 VERSION：" + (error.message ?: "I/O 错误"))
+        } catch (error: CharacterCodingException) {
+            contentError(f"VERSION 不是 UTF-8 文本，错误位于字节 ${error.byteOffset}。")
+        }
+    }
+}
+
+fun selectedRoot(): Path? = environmentVariable("SCOOP_SYSROOT").map { Path.fromOsString(it) }
