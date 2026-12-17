@@ -6,6 +6,11 @@ name = "scoop-example"
 version = "0.1.0"
 kind = "executable"
 license = "MIT OR Apache-2.0"
+authors = [{ name = "Scoop contributors", url = "https://github.com/scoop-lang" }]
+repository = "https://github.com/scoop-lang/scoop-example"
+homepage = "https://scoop-lang.org/"
+readme = "README.md"
+categories = ["tools"]
 keywords = ["example", "cli", "scoop"]
 description = "离线浏览和搜索 Scoop 示例，输出 Markdown、源码或 JSON"
 
@@ -22,3 +27,6 @@ description = "离线浏览和搜索 Scoop 示例，输出 Markdown、源码或 
 
 [tool.install]
 subcommand = "example"
+
+[publish]
+include = ["src", "share", "tests", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]

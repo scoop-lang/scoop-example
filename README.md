@@ -72,6 +72,21 @@ scoop pm package . --check
 
 测试覆盖索引校验、搜索排序、别名、文件选择、不同安装根和读取错误，并逐主题核对 Markdown、JSON 和 source 中的完整文件。
 
+## 发布到 Scoop Registry
+
+[Release](.github/workflows/release.yml) 使用官网最新的 Scoop 工具链，沿用 [scoop-base-cones](https://github.com/scoop-lang/scoop-base-cones) 的标签格式和 Registry 发布脚本。每次发布前先把 `Cone.toml` 的版本改为准备发布的新版本。
+
+1. 在 GitHub Actions 的 Release 页面选择要验证的分支，手动运行并填写 `scoop/scoop-example/v0.1.0` 这样的标签。流程会核对清单、运行测试、检查源码包，并在模拟 S3 中验证上传和重试。产物名为 `registry-candidate`，预演不写入 R2。
+2. 确认仓库变量 `R2_ENDPOINT_URL`、`R2_BUCKET_NAME` 已指向 Registry，并在 Actions secrets 中填写 `R2_ACCESS_KEY_ID` 和 `R2_SECRET_ACCESS_KEY`。占位值不能发布。
+3. 在验证过的提交上创建并推送与清单坐标匹配的标签。只有标签推送会发布到 R2 并更新包索引和搜索目录。
+
+```sh
+git tag scoop/scoop-example/v0.1.0
+git push origin refs/tags/scoop/scoop-example/v0.1.0
+```
+
+发布后，使用未自带同名子命令的工具链运行 `scoop install scoop:scoop-example`。
+
 ## 许可
 
 沿用 Scoop 项目的 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 双许可证。
