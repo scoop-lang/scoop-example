@@ -72,6 +72,15 @@ scoop pm package . --check
 
 测试覆盖索引校验、搜索排序、别名、文件选择、不同安装根和读取错误，并逐主题核对 Markdown、JSON 和 source 中的完整文件。
 
+用以下命令从阅读器的 JSON 输出还原示例，实际编译运行并检查结果。去掉 `--topics` 可验证全部主题，部分主题需要图形环境、音频设备或特定平台。
+
+```sh
+scoop build . --release -o target/reader
+python3 scripts/run_examples.py --reader target/reader --work-dir target/examples --topics start/hello json/typed test/assertions
+```
+
+省略 `--reader` 时，脚本通过 `scoop example` 验证已安装的阅读器。可用 `--scoop` 和 `--sysroot` 选择编译示例的工具链。
+
 ## 发布到 Scoop Registry
 
 [Release](.github/workflows/release.yml) 使用官网最新的 Scoop 工具链，沿用 [scoop-base-cones](https://github.com/scoop-lang/scoop-base-cones) 的标签格式和 Registry 发布脚本。每次发布前先把 `Cone.toml` 的版本改为准备发布的新版本。

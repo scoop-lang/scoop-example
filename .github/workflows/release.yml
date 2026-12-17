@@ -74,6 +74,9 @@ jobs:
         run: |
           scoop fmt project --check
           scoop test project --release
+          scoop build project --release -o "$RUNNER_TEMP/scoop-example"
+          python project/scripts/run_examples.py --reader "$RUNNER_TEMP/scoop-example" \
+            --work-dir "$RUNNER_TEMP/examples" --topics start/hello json/typed test/assertions
           scoop pm package project --check --target-dir "$RUNNER_TEMP/dist"
           scoop pm registry init --root candidate
           scoop pm registry add --root candidate "$RUNNER_TEMP/dist/package/$ARCHIVE"
