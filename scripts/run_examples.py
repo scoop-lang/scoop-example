@@ -31,6 +31,7 @@ EXPECTED = {
     "language/generics": "42\nScoop\nHello, Ada!\nHello, Scoop!\n",
     "language/visibility": "Hello, Ada!\n",
     "language/companion": "origin=(0, 0)\ndiagonal=(3, 3)\n",
+    "language/effects": "42\nunavailable\n",
     "language/errors": "count=3\nfinished\ncount must be positive\nfinished\nresult=8\ninvalid: not an integer\n",
     "language/compiler-inputs": (
         "version=1.2.3\nHello, Scoop!\nbytes=14, first=72\n"

@@ -26,6 +26,8 @@ package 决定名字组织，不授予另一个 Cone 对 internal 成员的访�
 
 消费者的 Cone 测试通过公开接口调用库，并确认空名字仍是有效输入。测试只能使用真实公开 API，不因 package 名称相同获得额外访问权。
 
+`Greeting.message` 的 `!{}` 和方法签名一起跨 Cone 导出。调用方依赖接口声明，库中 `Greeter` 的实现也必须满足该约束。
+
 ## 常见误用
 
 只写 `public class Greeter(...)` 不会自动公开构造器。保存文件时保持 ../library 相对关系；只复制消费者源码无法复现依赖。

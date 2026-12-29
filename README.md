@@ -37,6 +37,7 @@ scoop install scoop:scoop-example --registry local
 
 ```sh
 scoop example
+scoop example language/effects
 scoop example --list
 scoop example language
 scoop example 可选值
@@ -54,7 +55,7 @@ scoop example start/cone --format json
 
 ## 示例来源
 
-仓库的[索引](share/scoop/examples/catalog.toml)、[正文](share/scoop/examples/topics)和源码取自 Scoop `0.1.0-alpha.7` 的发行包，共 15 个分类、37 个主题。73 个文件条目对应 72 份源文件，其中 `start/single-file` 和 `json/typed` 共用 `typed.scoop`。构建通过 `includeDir` 把这套材料嵌入程序，安装后无需保留源码目录。
+仓库的[索引](share/scoop/examples/catalog.toml)、[正文](share/scoop/examples/topics)和源码最初取自 Scoop `0.1.0-alpha.7` 的发行包，现已按支持效应行的工具链更新，共 15 个分类、38 个主题。74 个文件条目对应 73 份源文件，其中 `start/single-file` 和 `json/typed` 共用 `typed.scoop`。构建通过 `includeDir` 把这套材料嵌入程序，安装后无需保留源码目录。
 
 由驱动调用时，程序使用驱动传入的 `SCOOP_SYSROOT`。可用 `scoop --sysroot /path/to/sdk example <主题>` 选择工具链。如果该根下存在 `share/scoop/examples`，整次查询都从那里读取索引及其引用的文件。损坏或缺失的文件会报错。没有该目录或没有设置安装根时使用内置材料。显示的工具链版本来自安装根的 `VERSION`，缺失时标记为开发内容。
 

@@ -1,0 +1,31 @@
+effect RequestId(Int)
+
+effect Disk
+
+public required effect Transaction { internal handle }
+
+class Missing : Throwable()
+
+class Unavailable : Throwable()
+
+fun fetch(): Int !{RequestId, Transaction, Disk} = ask<RequestId>()
+
+fun translate(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Missing) {
+        throw Unavailable()
+    }
+}
+
+fun main() {
+    translate { Unit }
+    handle(RequestId(42), Transaction) {
+        println(fetch())
+    }
+    try {
+        translate { throw Missing() }
+    } catch (_: Unavailable) {
+        println("unavailable")
+    }
+}

@@ -296,6 +296,19 @@ files = [
 ]
 
 [[topics]]
+id = "language/effects"
+title = "效应行与任务绑定"
+summary = "声明携带数据的效应，处理标记和回调转换的异常。"
+aliases = ["effects", "效应"]
+keywords = ["effect", "required", "handle", "ask", "Throw", "catch", "W1130", "unhandled-throw", "回调", "入口"]
+document = "topics/language/effects.md"
+requirements = ["使用配套工具链及其预编译系统库，运行命令使用 release。"]
+related = ["language/errors", "language/lambdas"]
+files = [
+  { path = "main.scoop", source = "share/scoop/examples/programs/language/effects/main.scoop", language = "scoop" },
+]
+
+[[topics]]
 id = "language/errors"
 title = "处理错误并保证收尾"
 summary = "用异常保证收尾，用 Result 保留解析和业务失败。"

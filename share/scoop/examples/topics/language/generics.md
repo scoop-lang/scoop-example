@@ -23,6 +23,8 @@ Box<T> 保存一个 T。`Box<Int>(42)` 明确给类型，`Box("Scoop")` 从构�
 
 `fun <T : Named>` 约束实际类型具有 Named 能力，所以函数体可调用 displayName。User 与 Project 的调用分别使用实际类型单态化。名义泛型不变：即使 User 可以转换为 Named，也不能把 Box<User> 当成 Box<Named>；需要时先转换元素再构造目标 Box。
 
+`Named.displayName` 在接口中声明 `!{}`。因此泛型函数在只知道 `T: Named` 时，就能确定这次调用无需处理额外效应。
+
 ## 常见误用
 
 不要写 Kotlin 的 in/out 投影、星号投影，或省略类型位置的泛型参数。普通泛型函数和接口成员职责不同；不要给 interface 方法本身声明泛型参数。
