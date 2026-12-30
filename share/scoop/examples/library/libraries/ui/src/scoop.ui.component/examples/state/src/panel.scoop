@@ -9,25 +9,27 @@ import scoop.ui.style.Insets
 import scoop.ui.style.SurfaceKind
 import scoop.window.*
 
-internal class CounterPanel(private val model: CounterModel, scope: ComponentScope): Component(
-    scope
-) {
+internal class CounterPanel(private val model: CounterModel, scope: ComponentScope) :
+    Component(
+        scope
+    ) {
     public override fun onMount() {
         // The component owns the shortcut registration until it unmounts.
-        scope.resource {
-            ShortcutScope(
-                scope.input,
-                [
-                    shortcutBinding(
-                        ShortcutChord(
-                            ShortcutKey.Logical(LogicalKey.Character("i")),
-                            ShortcutModifiers(primary = true)
-                        ),
-                        { model.add() }
-                    )
-                ]
-            )
-        }
+        scope
+            .resource {
+                ShortcutScope(
+                    scope.input,
+                    [
+                        shortcutBinding(
+                            ShortcutChord(
+                                ShortcutKey.Logical(LogicalKey.Character("i")),
+                                ShortcutModifiers(primary = true)
+                            ),
+                            { model.add() }
+                        )
+                    ]
+                )
+            }
     }
 
     public override fun render(): View {
@@ -63,9 +65,9 @@ private class CounterRow(
     private val props: Props<CounterEntry>,
     private val model: CounterModel,
     scope: ComponentScope
-): Component(scope) {
-    private val increment: () -> Unit !{Throw<Throwable>} = { props.value.increment() }
-    private val remove: () -> Unit !{Throw<Throwable>} = { model.remove(props.value.id) }
+) : Component(scope) {
+    private val increment: () -> Unit = { props.value.increment() }
+    private val remove: () -> Unit = { model.remove(props.value.id) }
 
     public override fun render(): View {
         val entry = props.value

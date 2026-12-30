@@ -1,7 +1,7 @@
 package examples.greeter
 
 public interface Greeting {
-    public fun message(): String !{}
+    public fun message(): String
 }
 
 public class Greeter public constructor(private val name: String) : Greeting {

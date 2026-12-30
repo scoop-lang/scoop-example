@@ -231,10 +231,10 @@ id = "language/lambdas"
 title = "传递回调和捕获状态"
 summary = "捕获 val，通过引用对象共享状态并局部返回。"
 aliases = ["lambda", "回调"]
-keywords = ["closure", "闭包", "捕获", "return", "函数类型", "尾随 lambda"]
+keywords = ["closure", "闭包", "捕获", "return", "函数类型", "尾随 lambda", "回调效应"]
 document = "topics/language/lambdas.md"
 requirements = ["使用配套工具链及其预编译系统库；以下运行命令使用 release。"]
-related = ["language/functions", "async/tasks"]
+related = ["language/functions", "language/effects", "async/tasks"]
 files = [
   { path = "main.scoop", source = "share/scoop/examples/programs/language/lambdas/main.scoop", language = "scoop" },
 ]
@@ -242,12 +242,12 @@ files = [
 [[topics]]
 id = "language/interfaces"
 title = "声明并实现公共能力"
-summary = "让 class 与 struct 通过同一个 Named 接口调用。"
+summary = "让 class 和 struct 实现 Named，按接收者推导方法的效应行。"
 aliases = ["interface", "接口"]
-keywords = ["public", "override", "conformance", "装箱", "class", "struct"]
+keywords = ["public", "override", "conformance", "装箱", "class", "struct", "效应行", "接收者"]
 document = "topics/language/interfaces.md"
-requirements = ["使用配套工具链及其预编译系统库；以下运行命令使用 release。"]
-related = ["language/generics", "language/visibility"]
+requirements = ["使用 Scoop 0.2.0-alpha.2 或更新版本，运行命令使用 release。"]
+related = ["language/effects", "language/generics", "language/visibility"]
 files = [
   { path = "main.scoop", source = "share/scoop/examples/programs/language/interfaces/main.scoop", language = "scoop" },
 ]
@@ -257,7 +257,7 @@ id = "language/generics"
 title = "泛型容器与受约束函数"
 summary = "Box 保存不同类型，带上界的函数调用公共能力。"
 aliases = ["generics", "泛型"]
-keywords = ["Box", "bound", "不变性", "单态化", "类型推断"]
+keywords = ["Box", "bound", "不变性", "单态化", "类型推断", "接口上界", "效应行", "E1134"]
 document = "topics/language/generics.md"
 requirements = ["使用配套工具链及其预编译系统库；以下运行命令使用 release。"]
 related = ["language/interfaces", "language/struct"]
@@ -270,9 +270,9 @@ id = "language/visibility"
 title = "向另一个 Cone 公开 API"
 summary = "两个完整项目展示公开接口、构造器和实现。"
 aliases = ["visibility", "可见性"]
-keywords = ["internal", "public", "constructor", "override", "path", "跨 Cone"]
+keywords = ["internal", "public", "constructor", "override", "path", "跨 Cone", "接口效应行"]
 document = "topics/language/visibility.md"
-requirements = ["使用配套工具链及其预编译系统库；以下运行命令使用 release。"]
+requirements = ["使用 Scoop 0.2.0-alpha.2 或更新版本，运行命令使用 release。"]
 related = ["start/cone", "language/interfaces"]
 files = [
   { path = "library/Cone.toml", source = "share/scoop/examples/programs/language/visibility/library/Cone.toml", language = "toml" },
@@ -298,12 +298,12 @@ files = [
 [[topics]]
 id = "language/effects"
 title = "效应行与任务绑定"
-summary = "声明携带数据的效应，处理标记和回调转换的异常。"
-aliases = ["effects", "效应"]
-keywords = ["effect", "required", "handle", "ask", "Throw", "catch", "W1130", "unhandled-throw", "回调", "入口"]
+summary = "通过同一接口调用两个回调，观察各自的绑定需求和异常如何随实例传递。"
+aliases = ["effects", "效应", "效应行", "效应行推导"]
+keywords = ["effect row", "省略", "接口", "只读回调", "按实例推导", "required", "handle", "ask", "Throw", "catch", "E1131", "E1134", "E1135", "W1130", "unhandled-throw", "入口"]
 document = "topics/language/effects.md"
-requirements = ["使用配套工具链及其预编译系统库，运行命令使用 release。"]
-related = ["language/errors", "language/lambdas"]
+requirements = ["使用 Scoop 0.2.0-alpha.2 或更新版本，运行命令使用 release。"]
+related = ["language/interfaces", "language/lambdas", "language/errors"]
 files = [
   { path = "main.scoop", source = "share/scoop/examples/programs/language/effects/main.scoop", language = "scoop" },
 ]
@@ -606,10 +606,10 @@ id = "ui/state"
 title = "维护可增删重排的界面状态"
 summary = "独立计数器、当前状态回调、稳定身份和组件资源。"
 aliases = ["ui-state", "计数器"]
-keywords = ["UI", "Component", "State", "Props", "ViewKey", "ShortcutScope", "状态", "回调", "重排", "scoop.ui.component"]
+keywords = ["UI", "Component", "State", "Props", "ViewKey", "ShortcutScope", "状态", "回调", "重排", "scoop.ui.component", "只读属性", "回调效应"]
 document = "topics/ui/state.md"
-requirements = ["使用配套工具链及其预编译系统库；以下运行命令使用 release。", "需要 macOS、Linux GNU 或 Windows 图形会话及已准备的 UI 系统库。"]
-related = ["language/lambdas", "test/assertions"]
+requirements = ["使用 Scoop 0.2.0-alpha.2 或更新版本，运行命令使用 release。", "需要 macOS、Linux GNU 或 Windows 图形会话及已准备的 UI 系统库。"]
+related = ["language/lambdas", "language/effects", "test/assertions"]
 files = [
   { path = "Cone.toml", source = "share/scoop/examples/library/libraries/ui/src/scoop.ui.component/examples/state/Cone.toml", language = "toml" },
   { path = "src/main.scoop", source = "share/scoop/examples/library/libraries/ui/src/scoop.ui.component/examples/state/src/main.scoop", language = "scoop" },

@@ -10,21 +10,31 @@ class Unavailable : Throwable()
 
 fun fetch(): Int !{RequestId, Transaction, Disk} = ask<RequestId>()
 
-fun translate(block: () -> Unit) {
+interface Action {
+    public fun run()
+}
+
+class SavedAction(val block: () -> Unit) : Action {
+    public override fun run() = block()
+}
+
+fun translate(action: Action) {
     try {
-        block()
+        action.run()
     } catch (_: Missing) {
         throw Unavailable()
     }
 }
 
 fun main() {
-    translate { Unit }
+    val read: Action = SavedAction { println(fetch()) }
+    val missing: Action = SavedAction { throw Missing() }
+
     handle(RequestId(42), Transaction) {
-        println(fetch())
+        translate(read)
     }
     try {
-        translate { throw Missing() }
+        translate(missing)
     } catch (_: Unavailable) {
         println("unavailable")
     }

@@ -4,13 +4,16 @@
 
 ## 快速试用
 
-使用 Scoop 0.2.0-alpha.1，在仓库根目录运行以下命令。构建阅读器时，Scoop 会按清单准备命令行和编解码两个生成器。Windows 上将主命令 `scoop` 换成 `sco`。
+使用 Scoop 0.2.0-alpha.2，在仓库根目录运行以下命令。构建阅读器时，Scoop 会按清单准备命令行和编解码两个生成器。Windows 上将主命令 `scoop` 换成 `sco`。
 
 ```sh
 scoop run . --release -- --list
 scoop run . --release -- language/option
+scoop run . --release -- language/effects
 scoop run . --release -- --search "JSON 序列化"
 ```
+
+`language/effects` 展示同一接口的两个实例怎样分别保留回调的效应。对照 `language/interfaces` 和 `language/generics`，可以看到何时能省略效应行，何时需要给接口方法写出统一上界。
 
 Scoop `0.1.0-alpha.7` 仍随工具链提供同名的 Rust 阅读器。此版本执行 `scoop example` 会调用那份程序，安装同名子命令也会被拒绝。上面的 `scoop run` 可以直接使用本仓库的实现。
 
@@ -38,6 +41,7 @@ scoop install scoop:scoop-example --registry local
 ```sh
 scoop example
 scoop example language/effects
+scoop example --search "效应行 推导"
 scoop example --list
 scoop example language
 scoop example 可选值
@@ -80,6 +84,7 @@ scoop install scoop:scoop-cli-generator:0.2.0
 scoop install scoop:scoop-codec-generator:0.2.0
 scoop build . --release -o target/reader
 python3 scripts/run_examples.py --reader target/reader --work-dir target/examples --topics start/hello language/effects cli/options json/typed test/assertions
+python3 scripts/run_examples.py --reader target/reader --work-dir target/examples --topics language/interfaces language/generics language/visibility language/lambdas
 ```
 
 省略 `--reader` 时，脚本通过 `scoop example` 验证已安装的阅读器。可用 `--scoop` 和 `--sysroot` 选择编译示例的工具链。
