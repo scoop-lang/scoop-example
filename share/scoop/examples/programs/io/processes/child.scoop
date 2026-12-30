@@ -1,5 +1,5 @@
-//! dep: scoop:scoop.std:0.1.2
-//! dep: scoop:scoop.platform:0.1.5
+//! dep: scoop:scoop.std:0.2.0
+//! dep: scoop:scoop.platform:0.2.0
 
 import scoop.platform.io.*
 import scoop.platform.time.sleep

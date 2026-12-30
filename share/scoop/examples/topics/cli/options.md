@@ -1,8 +1,9 @@
 ## 运行
 
-在保存 greet.scoop 的目录执行：
+单文件示例需要命令行生成器。首次使用时先安装，再在保存 greet.scoop 的目录运行。
 
 ```sh
+scoop install scoop:scoop-cli-generator:0.2.0
 scoop run --release greet.scoop -- Ada --count 2 --excited
 scoop run --release greet.scoop -- --help
 scoop run --release greet.scoop -- Ada --count 0

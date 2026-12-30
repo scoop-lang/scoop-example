@@ -4,7 +4,7 @@
 
 ## 快速试用
 
-安装支持 `scoop install` 的 Scoop 工具链，在仓库根目录运行以下命令。Windows 上将主命令 `scoop` 换成 `sco`。
+使用 Scoop 0.2.0-alpha.1，在仓库根目录运行以下命令。构建阅读器时，Scoop 会按清单准备命令行和编解码两个生成器。Windows 上将主命令 `scoop` 换成 `sco`。
 
 ```sh
 scoop run . --release -- --list
@@ -73,11 +73,13 @@ scoop pm package . --check
 
 测试覆盖索引校验、搜索排序、别名、文件选择、不同安装根和读取错误，并逐主题核对 Markdown、JSON 和 source 中的完整文件。
 
-用以下命令从阅读器的 JSON 输出还原示例，实际编译运行并检查结果。去掉 `--topics` 可验证全部主题，部分主题需要图形环境、音频设备或特定平台。
+用以下命令从阅读器的 JSON 输出还原示例，实际编译运行并检查结果。单文件示例独立于阅读器的清单，`cli/options` 和 `json/typed` 分别需要安装对应的生成器。去掉 `--topics` 可验证全部主题，部分主题需要图形环境、音频设备或特定平台。
 
 ```sh
+scoop install scoop:scoop-cli-generator:0.2.0
+scoop install scoop:scoop-codec-generator:0.2.0
 scoop build . --release -o target/reader
-python3 scripts/run_examples.py --reader target/reader --work-dir target/examples --topics start/hello json/typed test/assertions
+python3 scripts/run_examples.py --reader target/reader --work-dir target/examples --topics start/hello language/effects cli/options json/typed test/assertions
 ```
 
 省略 `--reader` 时，脚本通过 `scoop example` 验证已安装的阅读器。可用 `--scoop` 和 `--sysroot` 选择编译示例的工具链。
@@ -86,13 +88,13 @@ python3 scripts/run_examples.py --reader target/reader --work-dir target/example
 
 [Release](.github/workflows/release.yml) 使用官网最新的 Scoop 工具链，沿用 [scoop-base-cones](https://github.com/scoop-lang/scoop-base-cones) 的标签格式和 Registry 发布脚本。每次发布前先把 `Cone.toml` 的版本改为准备发布的新版本。
 
-1. 在 GitHub Actions 的 Release 页面选择要验证的分支，手动运行并填写 `scoop/scoop-example/v0.1.0` 这样的标签。流程会核对清单、运行测试、检查源码包，并在模拟 S3 中验证上传和重试。产物名为 `registry-candidate`，预演不写入 R2。
+1. 在 GitHub Actions 的 Release 页面选择要验证的分支，手动运行并填写 `scoop/scoop-example/v0.2.0` 这样的标签。流程会核对清单、运行测试、检查源码包，并在模拟 S3 中验证上传和重试。产物名为 `registry-candidate`，预演不写入 R2。
 2. 确认仓库变量 `R2_ENDPOINT_URL`、`R2_BUCKET_NAME` 已指向 Registry，并在 Actions secrets 中填写 `R2_ACCESS_KEY_ID` 和 `R2_SECRET_ACCESS_KEY`。占位值不能发布。
 3. 在验证过的提交上创建并推送与清单坐标匹配的标签。只有标签推送会发布到 R2 并更新包索引和搜索目录。
 
 ```sh
-git tag scoop/scoop-example/v0.1.0
-git push origin refs/tags/scoop/scoop-example/v0.1.0
+git tag scoop/scoop-example/v0.2.0
+git push origin refs/tags/scoop/scoop-example/v0.2.0
 ```
 
 发布后，使用未自带同名子命令的工具链运行 `scoop install scoop:scoop-example`。
