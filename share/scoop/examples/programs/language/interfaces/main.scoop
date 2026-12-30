@@ -1,12 +1,12 @@
 public interface Named {
-    public fun displayName(): String !{}
+    public fun displayName(): String
 }
 
-class Person(val name: String): Named {
+class Person(val name: String) : Named {
     public override fun displayName(): String = name
 }
 
-struct Label(val text: String): Named {
+struct Label(val text: String) : Named {
     public override fun displayName(): String = text
 }
 

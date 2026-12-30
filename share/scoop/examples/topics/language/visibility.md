@@ -26,7 +26,7 @@ package 决定名字组织，不授予另一个 Cone 对 internal 成员的访�
 
 消费者的 Cone 测试通过公开接口调用库，并确认空名字仍是有效输入。测试只能使用真实公开 API，不因 package 名称相同获得额外访问权。
 
-`Greeting.message` 的 `!{}` 和方法签名一起跨 Cone 导出。调用方依赖接口声明，库中 `Greeter` 的实现也必须满足该约束。
+库中的 `Greeting.message` 省略了效应行。应用把 `Greeter("Ada")` 保存为 `val greeter: Greeting`，编译器仍能通过库导出的契约确定 `greeter.message()` 的效应行为空。若库要保证今后所有实现都满足空行，可以在接口方法上显式写 `!{}`。
 
 ## 常见误用
 

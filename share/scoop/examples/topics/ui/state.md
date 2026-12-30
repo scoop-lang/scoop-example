@@ -19,7 +19,7 @@ scoop run --release .
 
 `CounterModel` 拥有状态和稳定业务 ID，`CounterPanel` 描述布局，`CounterRow` 处理一行的交互。新增、删除、重排使用新数组通知状态系统，并保留未删除计数器的对象；不能用列表下标替代 `ViewKey.Number(entry.id)`。
 
-事件回调读取 `props.value` 和当前 State，不捕获首次 render 时的计数快照。快捷键注册由组件 `scope.resource` 持有，组件卸载时释放；不为示例新增平行的资源管理器。
+`CounterRow` 用两个只读属性保存 `increment` 和 `remove`。写出 `() -> Unit` 后，编译器仍从各自的 lambda 推导效应行。点击时才读取 `props.value` 和当前 State，因此重新排列后仍操作对应的计数器。快捷键注册由组件 `scope.resource` 持有，组件卸载时释放。
 
 模型测试覆盖重复事件、重排与删除后再新增；原生宿主测试执行挂载、状态更新和关闭。可见窗口的上述点击步骤用于核对渲染、布局及真实输入。
 
