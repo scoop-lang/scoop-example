@@ -1,6 +1,6 @@
-//! dep: scoop:scoop.platform:0.1.1
-//! dep: scoop:scoop.terminal:0.1.0
-//! dep: scoop:scoop.charset:0.1.0
+//! dep: scoop:scoop.platform:0.2.0
+//! dep: scoop:scoop.terminal:0.2.0
+//! dep: scoop:scoop.charset:0.2.0
 
 import scoop.charset.graphemes
 import scoop.platform.env.environmentVariable

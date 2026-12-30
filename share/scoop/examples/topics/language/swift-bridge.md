@@ -34,6 +34,8 @@ SwiftPM 将 SystemBridge product 构建为 `.a`。Scoop 使用已有 `@Extern` �
 
 Cone 中附带最小 bundle metadata。本例只用系统 framework，不需要私有 framework 清单；bundle 不复制或修改 CoreText／CoreFoundation。引入第三方动态 framework 时，在 bundle metadata 的 files 中显式列出 from、to 和 kind = framework，打包器在副本上调整加载路径再签名；链接仍使用正常库搜索目录。
 
+这里两个桥接函数都通过返回值传递结果，不会抛出 Scoop 异常。声明中的 `!{}` 明确给出了这一约定，调用外部函数仍要放入 `@Unsafe` 块。
+
 ## 常见误用
 
 - Swift product 使用显式 `.static`，automatic library 不保证生成独立 `.a`。

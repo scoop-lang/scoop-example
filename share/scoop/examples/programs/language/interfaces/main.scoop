@@ -1,5 +1,5 @@
 public interface Named {
-    public fun displayName(): String
+    public fun displayName(): String !{}
 }
 
 class Person(val name: String): Named {

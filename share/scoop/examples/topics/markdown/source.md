@@ -17,7 +17,7 @@ scoop run --release . -- input.md expanded.md
 
 MarkdownPosition／MarkdownRange 使用源码 UTF-8 字节位置，端点须为 Unicode scalar 边界。文稿保留原字节；解析与结构编辑绑定不可变快照，准备的修改只向相应文稿发布。
 
-库是普通系统依赖，`Cone.toml` 声明 `scoop:scoop.markdown = 0.1.0`，应用使用已准备的预编译库。持续处理文件时复用 MarkdownProcessingSession，保持实际文件和工具存在；版本未变时直接复用结果。
+`Cone.toml` 声明 `"scoop:scoop.markdown" = "0.2.0"`，构建时由包管理器解析该依赖。持续处理文件时复用 MarkdownProcessingSession，保持实际文件和工具存在；版本未变时直接复用结果。
 
 原生显示与编辑另依赖 scoop.ui.markdown。保持 editor、ViewState、parser 和字体稳定，使用 `markdownEditor(view, parser) { ... }` 配置可选参数，视图关闭自己的资源并借用模型。完整源码／预览／写作示例和生命周期说明位于该库的 README 与 examples。
 

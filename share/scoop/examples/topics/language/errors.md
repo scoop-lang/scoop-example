@@ -29,6 +29,8 @@ Exception.message 是 String?，打印时使用 `?:` 提供缺失说明。若希
 
 `positiveCount` 将格式错误转为 `Result.Failure`，再用 `flatMap` 加上业务校验；`map` 只变换 Success，失败原因保持原值。Result 和组合函数来自 std。返回可预期业务失败时可以使用 Result；系统异常仍由明确的应用边界处理，两者不应折叠为同一个空值。
 
+`showCount` 就地处理约定的输入错误。异常若仍可能逸出可执行程序的 `main`，编译器默认发出 `W1130` 告警。需要将失败转换成指定退出码时，可捕获异常并从 `main` 返回非零整数。
+
 ## 常见误用
 
 不要把 message 当成非可选 String，或假设任意解析 API 都返回 Option。finally 用于必须发生的收尾；不要在其中用新的 return 掩盖原结果或异常。

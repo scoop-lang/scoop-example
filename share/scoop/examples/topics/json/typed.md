@@ -1,8 +1,9 @@
 ## 运行
 
-在保存文件的目录执行：
+单文件示例需要编解码生成器。首次使用时先安装，再在保存文件的目录运行。
 
 ```sh
+scoop install scoop:scoop-codec-generator:0.2.0
 scoop run --release typed.scoop
 ```
 

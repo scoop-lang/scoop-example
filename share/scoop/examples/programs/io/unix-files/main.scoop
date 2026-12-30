@@ -1,5 +1,5 @@
-//! dep: scoop:scoop.platform:0.1.1
-//! dep: scoop:scoop.os.nix:0.1.0
+//! dep: scoop:scoop.platform:0.2.0
+//! dep: scoop:scoop.os.nix:0.2.0
 
 import scoop.os.nix.fs.*
 import scoop.platform.fs.*
